@@ -40,4 +40,26 @@ backup="$(compgen -G "$project/config/local.env.backup.*" | head -n 1)"
 [[ -s "$backup" ]]
 cmp "$backup" "$tmp/original"
 grep -q 'Previous local paths saved' "$tmp/reconfigure.log"
+
+reference_root="$tmp/migrated-references"
+mkdir -p "$reference_root/genome" "$reference_root/annotation" \
+  "$reference_root/spliceai_lookup/google_cloud_run_services" \
+  "$reference_root/splicewiz_grch38" \
+  "$reference_root/pools/reads/nt" "$reference_root/pools/reads/puro" \
+  "$reference_root/pools/junction_counts/nt" "$reference_root/pools/junction_counts/puro"
+for file in \
+  genome/genome.fa genome/genome.fa.fai genome/genome.dict \
+  annotation/refseq_grch38.gtf \
+  spliceai_lookup/google_cloud_run_services/sai10k_predictions.py \
+  splicewiz_grch38/SpliceWiz.ref.gz splicewiz_grch38/settings.Rds \
+  pools/reads/nt/reference_nt.bam pools/reads/puro/reference_puro.bam \
+  pools/junction_counts/nt/inventory.rds pools/junction_counts/puro/inventory.rds; do
+  printf 'fixture\n' > "$reference_root/$file"
+done
+printf '%s\n' "$reference_root" '' '' |
+  bash "$project/bin/configure_paths.sh" --reconfigure > "$tmp/discovery.log"
+grep -q "Found active references and pools under: $reference_root" "$tmp/discovery.log"
+grep -q "KGA_GENOME_FA=$reference_root/genome/genome.fa" "$config"
+grep -q "KGA_SPLICEWIZ_REF=$reference_root/splicewiz_grch38" "$config"
+grep -q "KGA_POOL_DIR=$reference_root/pools/reads" "$config"
 echo "Path configuration tests passed."

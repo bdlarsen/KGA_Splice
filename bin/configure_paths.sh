@@ -28,6 +28,28 @@ echo "Enter absolute server paths, or press Enter to accept each default."
 echo "The Results and Temporary work paths are used by pipeline runs and reference builds."
 echo "Paths must not contain commas or newlines."
 
+discover_reference_root() {
+  local root="$1" missing=0
+  for path in \
+    "$root/genome/genome.fa" \
+    "$root/genome/genome.fa.fai" \
+    "$root/genome/genome.dict" \
+    "$root/annotation/refseq_grch38.gtf" \
+    "$root/spliceai_lookup/google_cloud_run_services/sai10k_predictions.py" \
+    "$root/splicewiz_grch38/SpliceWiz.ref.gz" \
+    "$root/splicewiz_grch38/settings.Rds" \
+    "$root/pools/reads/nt/reference_nt.bam" \
+    "$root/pools/reads/puro/reference_puro.bam" \
+    "$root/pools/junction_counts/nt/inventory.rds" \
+    "$root/pools/junction_counts/puro/inventory.rds"; do
+    if [[ ! -s "$path" ]]; then
+      echo "Mangler: $path" >&2
+      missing=1
+    fi
+  done
+  return "$missing"
+}
+
 prompt_path() {
   local variable="$1" label="$2" value
   while true; do
@@ -45,13 +67,44 @@ prompt_path() {
   done
 }
 
-prompt_path KGA_GENOME_FA "Genome FASTA"
-prompt_path KGA_GTF "Annotation GTF"
-prompt_path KGA_VEP_REFS "VEP cache root"
-prompt_path KGA_SAI_DIR "SpliceAI-lookup module directory"
-prompt_path KGA_SPLICEWIZ_REF "SpliceWiz reference directory"
-prompt_path KGA_POOL_DIR "Pool BAM directory"
-prompt_path KGA_POOL_COUNTS "Pool junction counts directory"
+reference_root=
+printf 'Migreret reference-/pool-rod [tom = individuelle stier]: '
+if ! IFS= read -r reference_root; then
+  echo "ERROR: Input ended before path configuration was complete; no configuration was written." >&2
+  exit 1
+fi
+if [[ -n "$reference_root" ]]; then
+  [[ "$reference_root" == /* && "$reference_root" != *,* && "$reference_root" != *$'\r'* ]] ||
+    {
+      echo "ERROR: Reference root must be an absolute path without commas." >&2
+      exit 1
+    }
+  reference_root="${reference_root%/}"
+  [[ -d "$reference_root" ]] || {
+    echo "ERROR: Reference root does not exist: $reference_root" >&2
+    exit 1
+  }
+  discover_reference_root "$reference_root" || {
+    echo "ERROR: Reference root is incomplete; no configuration was written." >&2
+    exit 1
+  }
+  KGA_GENOME_FA="$reference_root/genome/genome.fa"
+  KGA_GTF="$reference_root/annotation/refseq_grch38.gtf"
+  KGA_VEP_REFS="$reference_root/unused-vep"
+  KGA_SAI_DIR="$reference_root/spliceai_lookup/google_cloud_run_services"
+  KGA_SPLICEWIZ_REF="$reference_root/splicewiz_grch38"
+  KGA_POOL_DIR="$reference_root/pools/reads"
+  KGA_POOL_COUNTS="$reference_root/pools/junction_counts"
+  echo "Found active references and pools under: $reference_root"
+else
+  prompt_path KGA_GENOME_FA "Genome FASTA"
+  prompt_path KGA_GTF "Annotation GTF"
+  prompt_path KGA_VEP_REFS "VEP cache root"
+  prompt_path KGA_SAI_DIR "SpliceAI-lookup module directory"
+  prompt_path KGA_SPLICEWIZ_REF "SpliceWiz reference directory"
+  prompt_path KGA_POOL_DIR "Pool BAM directory"
+  prompt_path KGA_POOL_COUNTS "Pool junction counts directory"
+fi
 prompt_path KGA_OUTPUT_BASE "Results directory"
 prompt_path KGA_WORK_ROOT "Temporary work directory"
 

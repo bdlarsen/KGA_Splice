@@ -50,7 +50,11 @@ bash bin/run_pipeline.sh --setup
 It prompts for the genome, annotation, VEP, SAI, SpliceWiz, pools, results and
 temporary work paths. If `config/local.env` already exists, `--setup` preserves
 it as a timestamped `config/local.env.backup.YYYYMMDDTHHMMSSZ` before writing the
-new values.
+new values. To configure a completed migration in one step, enter its
+`migration.XXXXXXXX` directory at the first `Migreret reference-/pool-rod`
+prompt. Setup validates and discovers genome, dictionary, GTF, SAI, SpliceWiz,
+both pool BAMs and both pool inventories; leave the prompt empty to retain
+individual path entry.
 You can also create it before installation to reuse existing data. The installer
 stops if input ends during initial path configuration.
 
