@@ -16,6 +16,7 @@ stopifnot(is.null(status) || identical(status, 0L),
           file.exists(file.path(output, "SpliceWiz", "index.html")),
           file.exists(file.path(output, "PSI", "rapport", "index.html")),
           file.exists(file.path(output, "BAM", "SYNTH_BRCA1_nt.bam.bai")),
+          file.exists(file.path(output, "Logs", "SYNTH_BRCA1_nt_view.out")),
           !file.exists(file.path(output, "INCOMPLETE")))
 report <- paste(readLines(file.path(output, "Report", "index.html"), warn = FALSE), collapse = "")
 stopifnot(grepl("BRCA1", report, fixed = TRUE),

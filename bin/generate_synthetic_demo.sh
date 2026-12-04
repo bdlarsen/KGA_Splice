@@ -16,3 +16,5 @@ docker run --rm --network none \
   --mount "type=bind,src=$parent,dst=$parent" \
   "$KGA_IMAGE" \
   Rscript /opt/kga-splice/scripts/generate_synthetic_demo.R --output "$output"
+echo "Synthetic demo completed: $output"
+echo "Open: $output/Report/index.html"

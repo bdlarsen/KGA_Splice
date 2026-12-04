@@ -22,13 +22,21 @@ if (!requireNamespace("xml2", quietly = TRUE))
 if (!nzchar(Sys.which("samtools")))
     stop_demo("samtools is required to generate synthetic indexed BAM files.")
 dir.create(output, recursive = FALSE)
-on.exit(if (file.exists(file.path(output, "INCOMPLETE")) &&
-             !file.exists(file.path(output, "STATUS.txt"))) unlink(output, recursive = TRUE),
-        add = TRUE)
 writeLines("INCOMPLETE - synthetic public demo generation", file.path(output, "INCOMPLETE"))
 for (directory in c("BAM", "Coverage", "GeneModels", "IGV", "Junctions", "Logs",
                     "Report", "PSI/rapport", "SpliceWiz/plots", "SAI10k", "ASE", "tmp"))
     dir.create(file.path(output, directory), recursive = TRUE, showWarnings = FALSE)
+
+run_demo_checked <- function(command, args, label) {
+    output_log <- file.path(output, "Logs", paste0(label, ".out"))
+    error_log <- file.path(output, "Logs", paste0(label, ".err"))
+    result <- suppressWarnings(system2(command, args, stdout = output_log, stderr = error_log))
+    if (is.null(result)) result <- 0L
+    if (!identical(result, 0L))
+        stop_demo("Synthetic demo command failed: ", command, " ", paste(args, collapse = " "),
+                  "; inspect ", error_log)
+    invisible(result)
+}
 
 variant <- parse_variant("17-43071077-G-A")
 gene <- "BRCA1"
@@ -54,9 +62,13 @@ write_synthetic_bam <- function(path, position, condition) {
                   sep = "\t"), character(1)))
     writeLines(rows, sam)
     unsorted <- paste0(path, ".unsorted.bam")
-    system2("samtools", c("view", "-b", "-o", shQuote(unsorted), shQuote(sam)), stdout = TRUE, stderr = TRUE)
-    system2("samtools", c("sort", "-o", shQuote(path), shQuote(unsorted)), stdout = TRUE, stderr = TRUE)
-    system2("samtools", c("index", shQuote(path)), stdout = TRUE, stderr = TRUE)
+    label <- tools::file_path_sans_ext(basename(path))
+    run_demo_checked("samtools", c("view", "-b", "-o", shQuote(unsorted), shQuote(sam)),
+                     paste0(label, "_view"))
+    run_demo_checked("samtools", c("sort", "-o", shQuote(path), shQuote(unsorted)),
+                     paste0(label, "_sort"))
+    run_demo_checked("samtools", c("index", shQuote(path)),
+                     paste0(label, "_index"))
     unlink(c(sam, unsorted))
     if (!file.exists(path) || !file.exists(paste0(path, ".bai")))
         stop_demo("Could not create synthetic indexed BAM: ", path)
