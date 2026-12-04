@@ -5,8 +5,8 @@ The pipeline creates `IGV/paired_IGV.xml` and
 `/home/ghuser/Workspace/drift/...` and `/resources/...` to
 `/home/ghuser/Workspace/resources/...`. These are VSwarehouse container paths,
 not Windows drive paths.
-Additional mount mappings are configured with `KGA_IGV_PATH_MAPS` in
-`config/local.env`. The VSwarehouse defaults are:
+The VSwarehouse translations are automatic defaults from `config/paths.env`.
+No setup value is required:
 
 ```bash
 KGA_IGV_PATH_MAPS='/resources=>/home/ghuser/Workspace/resources;;/drift=>/home/ghuser/Workspace/drift'
@@ -18,9 +18,7 @@ Windows IGV uses a separate host-specific mapping, for example:
 KGA_IGV_PATH_MAPS='/resources/scripts=>W:\scripts;;/drift/RNA=>M:\RNA'
 ```
 
-Only use Windows mappings when the file is intended for a Windows IGV host.
-The VSwarehouse default is defined centrally in `config/paths.env`;
-`config/local.env` may override it. `paired_IGV.xml` deliberately keeps the
+`paired_IGV.xml` deliberately keeps the
 original Linux paths, while `paired_IGV_vswarehouse.xml` receives mappings.
 A project copied after completion cannot make the XML discover its new output
 location automatically; regenerate that VSwarehouse session with an explicit
