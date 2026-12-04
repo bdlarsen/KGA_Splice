@@ -28,6 +28,7 @@ On a Podman system, `docker` may be Podman's Docker-compatible client. Setting
 Install and validate the image before patient work:
 
 ```bash
+cd /resources/scripts/kga-splice-pipeline/kga-splice-pipeline-v1
 KGA_CONTAINER_ENGINE=podman \
   bash bin/install.sh --skip-vep-cache
 ```
@@ -140,6 +141,82 @@ bash bin/run_pipeline.sh \
   --bam /absolute/path/to/patient_bams \
   --output "$OUTPUT_PARENT" \
   --online-vep
+```
+
+
+Command for running sample
+```bash
+cd /resources/scripts/kga-splice-pipeline-v1
+
+cat > run-kga-patient.slurm <<'EOF'
+#!/usr/bin/env bash
+#SBATCH --job-name=kga-splice
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=64G
+#SBATCH --time=24:00:00
+#SBATCH --output=kga-splice-%j.out
+#SBATCH --error=kga-splice-%j.err
+
+set -euo pipefail
+
+: "${VARIANT:?Set VARIANT, e.g. 22-28725241-AC-A}"
+: "${GENE:?Set GENE}"
+: "${TX:?Set transcript}"
+: "${SAMPLES:?Set SAMPLE_NT,SAMPLE_PURO}"
+: "${GENOTYPE:?Set het, hmz, hemi or unknown}"
+: "${BAM_DIR:?Set absolute BAM directory}"
+: "${OUTPUT_PARENT:?Set absolute results parent}"
+: "${PROJECT:?Set absolute pipeline path}"
+
+cd "$PROJECT"
+
+KGA_ROOT="$PROJECT"
+# shellcheck source=/dev/null
+source "$PROJECT/config/paths.env"
+
+ENGINE="${KGA_CONTAINER_ENGINE:-podman}"
+command -v "$ENGINE" >/dev/null
+"$ENGINE" info >/dev/null
+"$ENGINE" image inspect "$KGA_IMAGE" >/dev/null
+
+[[ -d "$BAM_DIR" && -r "$BAM_DIR" ]]
+[[ -d "$OUTPUT_PARENT" && -w "$OUTPUT_PARENT" ]]
+mkdir -p -- "$KGA_WORK_ROOT"
+
+bash bin/build_references.sh --check-only --skip-vep-cache
+
+bash bin/run_pipeline.sh \
+  --variant "$VARIANT" \
+  --gene "$GENE" \
+  --tx "$TX" \
+  --samples "$SAMPLES" \
+  --genotype "$GENOTYPE" \
+  --bam "$BAM_DIR" \
+  --output "$OUTPUT_PARENT" \
+  --online-vep
+EOF
+
+chmod 700 run-kga-patient.slurm
+
+export PROJECT=/resources/scripts/kga-splice-pipeline-v1
+export OUTPUT_PARENT=/absolute/protected/path/kga-results
+export VARIANT=22-28725241-AC-A
+export GENE=CHEK2
+export TX=NM_007194.4
+export SAMPLES=SAMPLE_NT,SAMPLE_PURO
+export GENOTYPE=unknown
+export BAM_DIR=/absolute/path/to/patient_bams
+
+sbatch \
+  --export=ALL \
+  run-kga-patient.slurm
+
+squeue -u "$USER"
+sacct -j JOBID --format=JobID,State,Elapsed,MaxRSS,ExitCode
+tail -n 100 kga-splice-JOBID.out
+tail -n 100 kga-splice-JOBID.err
 ```
 
 Submit:
