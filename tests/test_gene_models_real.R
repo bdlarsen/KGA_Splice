@@ -1,0 +1,28 @@
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) != 6L)
+    stop("Usage: test_gene_models_real.R INPUT_PROJECT EMPTY_OUTPUT_DIR GENE PATIENT_LABEL POSITION REF")
+script <- grep("^--file=", commandArgs(), value = TRUE)
+base <- dirname(dirname(normalizePath(sub("^--file=", "", script[1L]), mustWork = TRUE)))
+source(file.path(base, "scripts", "clinical_core.R"))
+source(file.path(base, "scripts", "gene_model_screen.R"))
+source(file.path(base, "scripts", "gene_models.R"))
+input <- normalizePath(args[1L], mustWork = TRUE)
+output <- normalizePath(args[2L], mustWork = TRUE)
+if (length(list.files(output, all.files = TRUE, no.. = TRUE))) stop("Output directory is not empty.")
+gene <- args[3L]
+position <- suppressWarnings(as.integer(args[5L]))
+if (!grepl("^[A-Za-z0-9._-]+$", gene) || !grepl("^[A-Za-z0-9._-]+$", args[4L]) ||
+    is.na(position) || position < 1L || !grepl("^[ACGT]+$", args[6L]))
+    stop("Invalid gene, patient label, position or reference allele")
+gtf <- file.path(input, paste0(gene, ".reference.gtf"))
+labels <- c(args[4L], "control_1")
+bams <- file.path(input, "BAM", paste0(labels, ".", gene, ".bam"))
+for (path in c(gtf, bams, paste0(bams, ".bai"), file.path(input, "Junctions", "junction_counts.tsv")))
+    if (!file.exists(path) || file.info(path)$size == 0L) stop("Missing input: ", path)
+dir.create(file.path(output, "Logs"))
+junctions <- read.delim(file.path(input, "Junctions", "junction_counts.tsv"), check.names = FALSE)
+result <- run_gene_models(output, gtf, readLines(gtf, warn = FALSE), bams, labels, 1L,
+                          junctions, list(pos = position, ref = args[6L]), file.path(output, "Logs"))
+stopifnot(nrow(result$summary) == 2L, all(result$summary$models > 0),
+          all(file.exists(vapply(result$tracks, `[[`, "", "path"))))
+cat("Real StringTie/gffcompare/gffread integration test passed; models remain unvalidated.\n")
