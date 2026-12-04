@@ -27,11 +27,46 @@ git -c safe.directory="$(pwd -P)" diff --cached
 
 Only after approval:
 
+commit and push
+```bash
+cd /drift/RNA/TotalRNA_Splice/kga-splice-pipeline-v1
+SAFE="$(pwd -P)"
+
+git -c safe.directory="$SAFE" config --local core.sshCommand \
+  "ssh -i $HOME/.ssh/id_ed25519_clinv1 -o IdentitiesOnly=yes"
+
+git -c safe.directory="$SAFE" status --short
+git -c safe.directory="$SAFE" add -A
+git -c safe.directory="$SAFE" diff --cached --stat
+git -c safe.directory="$SAFE" diff --cached
+
+git -c safe.directory="$SAFE" commit \
+  -m "Add fully synthetic BRCA1 report demo" \
+  -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+
+git -c safe.directory="$SAFE" push origin main
+```
+
+Alternative commit and push method
 ```bash
 git -c safe.directory="$(pwd -P)" commit -m "Initial KGA Splice Pipeline"
 git -c safe.directory="$(pwd -P)" remote add origin git@github.com:bdlarsen/kga-splice-pipeline-v1.git
 git -c safe.directory="$(pwd -P)" push -u origin main
 ```
+
+fetch
+```bash
+cd /resources/scripts/kga-splice-pipeline-v1
+SAFE="$(pwd -P)"
+
+git -c safe.directory="$SAFE" config --local core.sshCommand \
+  "ssh -i $HOME/.ssh/id_ed25519_clinv1 -o IdentitiesOnly=yes"
+
+git -c safe.directory="$SAFE" fetch origin main
+git -c safe.directory="$SAFE" reset --hard origin/main
+git -c safe.directory="$SAFE" --no-pager log -1 --oneline
+```
+
 
 `safe.directory` applies only to each invocation and addresses a possible
 shared-filesystem ownership warning; it is not an access-control mechanism.
