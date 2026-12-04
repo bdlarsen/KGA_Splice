@@ -34,10 +34,19 @@ if [[ "$rebuild" == no && -n "$image_info" &&
       "${image_info##* }" == 1 &&
       "$(awk '{print $2}' <<< "$image_info")" == "$KGA_EXPECTED_SPLICEWIZ_VERSION" ]]; then
   image_id="$(awk '{print $1}' <<< "$image_info")"
-  echo "Kompatibelt image findes; Docker build springes over: $image_id"
-  docker run --rm --network none "$KGA_IMAGE" bash -euo pipefail -c \
-    'command -v Rscript >/dev/null && command -v samtools >/dev/null && Rscript -e "stopifnot(requireNamespace(\"xml2\", quietly=TRUE))"' ||
-    { echo "FEJL: eksisterende image kunne ikke koeres korrekt." >&2; exit 1; }
+  echo "Image candidate found; checking bundled code compatibility: $image_id"
+  if docker run --rm --network none "$KGA_IMAGE" bash -euo pipefail -c '
+      command -v Rscript >/dev/null
+      command -v samtools >/dev/null
+      test -s /opt/kga-splice/scripts/vep_online_lookup.py
+      test -s /opt/kga-splice/tests/test_vep_online_lookup.py
+      Rscript -e "stopifnot(requireNamespace(\"xml2\", quietly=TRUE))"
+    '; then
+    echo "Kompatibelt image findes; Docker build springes over: $image_id"
+  else
+    echo "Eksisterende image er for gammelt til den aktuelle kildekode; bygger automatisk nyt image."
+    docker build -f "$KGA_ROOT/docker/Dockerfile" -t "$KGA_IMAGE" "$KGA_ROOT"
+  fi
 elif [[ "$rebuild" == yes ]]; then
   echo "Tvinger nyt Docker build med --rebuild."
   docker build -f "$KGA_ROOT/docker/Dockerfile" -t "$KGA_IMAGE" "$KGA_ROOT"

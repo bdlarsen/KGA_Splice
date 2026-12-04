@@ -13,6 +13,9 @@ printf 'docker %s\n' "$1" >> "$TEST_LOG"
 if [[ "$1" == image && "${MOCK_IMAGE_EXISTS:-no}" == yes ]]; then
   printf 'sha256:test 1.12.0 1\n'
 fi
+if [[ "$1" == run && "${MOCK_IMAGE_INCOMPATIBLE:-no}" == yes ]]; then
+  exit 1
+fi
 EOF
 cat > "$project/bin/build_references.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -31,7 +34,7 @@ export PATH="$tmp/mock:$PATH" TEST_LOG="$tmp/events"
 unset KGA_GENOME_FA KGA_GTF KGA_VEP_REFS KGA_VEP_CACHE KGA_SAI_DIR \
   KGA_SPLICEWIZ_REF KGA_POOL_DIR KGA_POOL_COUNTS KGA_OUTPUT_BASE KGA_WORK_ROOT \
   KGA_REFERENCE_ROOT KGA_IMAGE
-printf '%s\n' '/chosen/genome.fa' '' '' '' '' '' '' '' '' |
+printf '%s\n' '' '/chosen/genome.fa' '' '' '' '' '' '' '' '' |
   bash "$project/bin/install.sh" > "$tmp/install.log"
 [[ "$(sed -n '1p' "$TEST_LOG")" == 'docker image' ]]
 [[ "$(sed -n '2p' "$TEST_LOG")" == 'docker build' ]]
@@ -47,6 +50,11 @@ if grep -q '^docker build$' "$TEST_LOG"; then
   echo "Compatible existing image must not be rebuilt" >&2; exit 1
 fi
 grep -q 'Kompatibelt image findes' "$tmp/reuse.log"
+: > "$TEST_LOG"
+MOCK_IMAGE_INCOMPATIBLE=yes MOCK_IMAGE_EXISTS=yes \
+  bash "$project/bin/install.sh" > "$tmp/outdated.log"
+grep -q '^docker build$' "$TEST_LOG"
+grep -q 'for gammelt' "$tmp/outdated.log"
 : > "$TEST_LOG"
 MOCK_IMAGE_EXISTS=yes bash "$project/bin/install.sh" --rebuild > "$tmp/rebuild.log"
 grep -q '^docker build$' "$TEST_LOG"

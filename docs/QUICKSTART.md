@@ -25,6 +25,9 @@ Use `bash bin/install.sh --skip-vep-cache` if the pipeline will be run with
 ordinary installer.
 The installer now validates and reuses an existing compatible
 `kga-splice-pipeline:1.0.0` image, including a real container smoke test.
+The smoke test also checks that scripts and tests required by the current
+checkout are present inside the image. A labels-compatible but stale image is
+rebuilt automatically.
 Use `--rebuild` only when a source/Dockerfile change must force a new image.
 
 The installer performs these steps in order:
@@ -131,6 +134,22 @@ Open `$OUT/Report/index.html`. Review the status and logs in the project
 directory and `tmp/` if the run is incomplete or fails. The report includes
 provenance and a reconstructed command. Reports and outputs contain sensitive
 patient information and must be protected accordingly.
+
+## Synthetic full-report demo
+
+Generate a complete demonstration project without patient, control or reference
+BAM content:
+
+```bash
+bash bin/generate_synthetic_demo.sh \
+  /absolute/path/to/new-synthetic-demo
+```
+
+The output directory must not exist. The Docker run uses `--network none` and
+creates synthetic nt/puro/indexed BAM fixtures, an illustrative BRCA1 variant,
+all report sections, SpliceWiz and PSI pages, SVG/PDF assets, and IGV sessions.
+All IDs, reads and report values are generated. The variant is an illustrative
+stress case, not a validated BRCA1 variant or clinical interpretation.
 
 ## 5. Update
 
