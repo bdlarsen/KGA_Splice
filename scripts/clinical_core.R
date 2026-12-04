@@ -42,8 +42,8 @@ parse_igv_path_mappings <- function(value, defaults = TRUE) {
         custom <- list(source = pair[1L], destination = pair[2L])
         replaced <- FALSE
         for (i in seq_along(mappings)) {
-            if (identical(mappings[[iL]]$source, custom$source)) {
-                mappings[[iL]] <- custom
+            if (identical(mappings[[i]]$source, custom$source)) {
+                mappings[[i]] <- custom
                 replaced <- TRUE
                 break
             }
