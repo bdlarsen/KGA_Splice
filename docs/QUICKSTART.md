@@ -145,7 +145,7 @@ bash bin/generate_synthetic_demo.sh \
   /absolute/path/to/new-synthetic-demo
 ```
 
-The output directory must not exist. The Docker run uses `--network none` and
+The output directory must be absent or empty. The Docker run uses `--network none` and
 creates synthetic nt/puro/indexed BAM fixtures, an illustrative BRCA1 variant,
 all report sections, SpliceWiz and PSI pages, SVG/PDF assets, and IGV sessions.
 All IDs, reads and report values are generated. The variant is an illustrative

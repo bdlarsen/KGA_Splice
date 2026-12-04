@@ -6,10 +6,14 @@ if (length(args) != 2L || args[1L] != "--output")
     stop_demo("Usage: Rscript generate_synthetic_demo.R --output NEW_DIRECTORY")
 
 output <- normalizePath(args[2L], mustWork = FALSE, winslash = "/")
-if (file.exists(output) || dir.exists(output) || nzchar(Sys.readlink(output)))
-    stop_demo("Output already exists: ", output)
 parent <- dirname(output)
 if (!dir.exists(parent)) stop_demo("Output parent does not exist: ", parent)
+if (nzchar(Sys.readlink(output)))
+    stop_demo("Output must not be a symlink: ", output)
+if (file.exists(output)) {
+    if (!dir.exists(output) || length(list.files(output, all.files = TRUE, no.. = TRUE)))
+        stop_demo("Output must be absent or an existing empty directory: ", output)
+}
 
 script_arg <- grep("^--file=", commandArgs(), value = TRUE)
 script_dir <- dirname(normalizePath(sub("^--file=", "", script_arg), mustWork = TRUE))
@@ -21,7 +25,7 @@ if (!requireNamespace("xml2", quietly = TRUE))
     stop_demo("xml2 is required to generate the synthetic IGV sessions.")
 if (!nzchar(Sys.which("samtools")))
     stop_demo("samtools is required to generate synthetic indexed BAM files.")
-dir.create(output, recursive = FALSE)
+if (!dir.exists(output)) dir.create(output, recursive = FALSE)
 writeLines("INCOMPLETE - synthetic public demo generation", file.path(output, "INCOMPLETE"))
 for (directory in c("BAM", "Coverage", "GeneModels", "IGV", "Junctions", "Logs",
                     "Report", "PSI/rapport", "SpliceWiz/plots", "SAI10k", "ASE", "tmp"))

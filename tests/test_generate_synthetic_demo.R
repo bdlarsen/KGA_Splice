@@ -5,6 +5,7 @@ tmp <- tempfile("synthetic_demo_test_")
 dir.create(tmp)
 on.exit(unlink(tmp, recursive = TRUE))
 output <- file.path(tmp, "demo")
+dir.create(output)
 script <- file.path(base, "scripts", "generate_synthetic_demo.R")
 status <- system2(file.path(R.home("bin"), "Rscript"),
                   c(shQuote(script), "--output", shQuote(output)))
