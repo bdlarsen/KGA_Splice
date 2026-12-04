@@ -2,7 +2,10 @@
 
 This pipeline is a **research and validation candidate, not clinically
 validated**. Results must not be used alone for patient decisions. The host
-needs Docker, Git, curl, network access, and sufficient disk space.
+needs Docker or Podman, Git, curl, network access, and sufficient disk space.
+The engine is auto-detected; set `KGA_CONTAINER_ENGINE=podman` in
+`config/local.env` to force Podman. For Slurm execution, see
+[SLURM.md](SLURM.md).
 
 ## 1. Get the code
 

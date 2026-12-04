@@ -29,6 +29,7 @@ See the [quick start](docs/QUICKSTART.md).
 * [Existing reference migration](docs/REFERENCE_MIGRATION.md): site-specific,
   controlled copying to the designated reference directory.
 * [Docker and testing](docs/DOCKER.md): image, references and synthetic tests.
+* [Slurm execution](docs/SLURM.md): Docker/Podman execution on Slurm compute nodes.
 * [Git and GitHub](docs/GITHUB.md): reviewing and publishing source safely.
 * [Cohort validation plan](docs/COHORT_VALIDATION.md): future work, not an
   implemented OUTRIDER or FRASER cohort outlier workflow.
