@@ -42,6 +42,45 @@ stopifnot(identical(readLines(input), before),
           xml2::xml_attr(tracks[1L], "visible") == "false",
           xml2::xml_attr(xml2::xml_root(xml), "genome") == "hg38",
           grepl("/drift-other/control.bam", warning_text, fixed = TRUE))
+windows_output <- file.path(tmp, "windows.xml")
+withCallingHandlers(write_vswarehouse_igv_session(input, windows_output, list(
+    list(source = "/drift", destination = "M:\\RNA\\Drift"))), warning = function(w)
+        invokeRestart("muffleWarning"))
+windows_paths <- xml2::xml_attr(xml2::xml_find_all(xml2::read_xml(windows_output),
+                                                     ".//Resource"), "path")
+stopifnot(windows_paths[1L] == "M:\\RNA\\Drift/RNA/sample&test.bam",
+          startsWith(windows_paths[3L], "M:\\RNA\\Drift/RNA/"))
+resources <- file.path(tmp, "resources.xml")
+writeLines(c(
+    '<Session genome="hg38"><Resources>',
+    '<Resource path="/resources/scripts/kga-splice-pipeline/migration.x/genome/genome.fa"/>',
+    '<Resource path="/resources/scripts/kga-splice-pipeline/results/ID/report.bed"/>',
+    '</Resources></Session>'), resources)
+mapped_resources <- file.path(tmp, "resources_mapped.xml")
+write_vswarehouse_igv_session(resources, mapped_resources, list(
+    list(source = "/resources/scripts/kga-splice-pipeline/results",
+         destination = "M:\\RNA\\Drift"),
+    list(source = "/resources/scripts/kga-splice-pipeline/migration.x",
+         destination = "M:\\RNA\\References\\migration.x")))
+mapped <- xml2::xml_attr(xml2::xml_find_all(xml2::read_xml(mapped_resources),
+                                            ".//Resource"), "path")
+stopifnot(mapped[1L] == "M:\\RNA\\References\\migration.x/genome/genome.fa",
+          mapped[2L] == "M:\\RNA\\Drift/ID/report.bed")
+parsed <- parse_igv_path_mappings(
+    "/resources/scripts=>W:\\scripts;;/drift/RNA=>M:\\RNA")
+stopifnot(any(vapply(parsed, function(x) x$source == "/resources/scripts", logical(1))),
+          translate_igv_paths(
+              "/resources/scripts/kga-splice-pipeline-v1/results/ID/BAM/sample.bam",
+              parsed) == "W:\\scripts/kga-splice-pipeline-v1/results/ID/BAM/sample.bam",
+          translate_igv_paths("/drift/RNA/input/sample.bam", parsed) ==
+              "M:\\RNA/input/sample.bam")
+default_mappings <- parse_igv_path_mappings("")
+stopifnot(translate_igv_paths(
+    "/resources/scripts/kga-splice-pipeline-v1/results/ID/BAM/sample.bam",
+    default_mappings) ==
+        "/home/ghuser/Workspace/resources/scripts/kga-splice-pipeline-v1/results/ID/BAM/sample.bam",
+    translate_igv_paths("/drift/RNA/input/sample.bam", default_mappings) ==
+        "/home/ghuser/Workspace/drift/RNA/input/sample.bam")
 cli_output <- file.path(tmp, "cli.xml")
 script <- file.path(base, "scripts", "make_vswarehouse_session.R")
 rscript <- file.path(R.home("bin"), "Rscript")

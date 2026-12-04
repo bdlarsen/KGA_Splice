@@ -2,7 +2,29 @@
 
 The pipeline creates `IGV/paired_IGV.xml` and
 `IGV/paired_IGV_vswarehouse.xml`. The latter translates `/drift/...` to
-`/home/ghuser/Workspace/drift/...`; paths outside `/drift` are not translated.
+`/home/ghuser/Workspace/drift/...` and `/resources/...` to
+`/home/ghuser/Workspace/resources/...`. These are VSwarehouse container paths,
+not Windows drive paths.
+Additional mount mappings are configured with `KGA_IGV_PATH_MAPS` in
+`config/local.env`. The VSwarehouse defaults are:
+
+```bash
+KGA_IGV_PATH_MAPS='/resources=>/home/ghuser/Workspace/resources;;/drift=>/home/ghuser/Workspace/drift'
+```
+
+Windows IGV uses a separate host-specific mapping, for example:
+
+```bash
+KGA_IGV_PATH_MAPS='/resources/scripts=>W:\scripts;;/drift/RNA=>M:\RNA'
+```
+
+Only use Windows mappings when the file is intended for a Windows IGV host.
+The VSwarehouse default is defined centrally in `config/paths.env`;
+`config/local.env` may override it. `paired_IGV.xml` deliberately keeps the
+original Linux paths, while `paired_IGV_vswarehouse.xml` receives mappings.
+A project copied after completion cannot make the XML discover its new output
+location automatically; regenerate that VSwarehouse session with an explicit
+old-output to new-output mapping.
 Both environments need access to all original and region BAMs, indexes,
 reference and tracks. Opening XML does not verify remote availability.
 Check the hg38 reference and inspect all tracks manually.
@@ -72,3 +94,42 @@ Rscript scripts/make_vswarehouse_session.R \
 The tool only rewrites known path prefixes and refuses to overwrite an
 existing destination. It cannot verify file visibility on the other host.
 See [ANALYSIS_REPORT.md](ANALYSIS_REPORT.md) for interpretation.
+
+## Translate a moved project for Windows or another mount
+
+When results are opened from a Windows drive or another mapped filesystem,
+the session must be translated explicitly. Multiple source/destination pairs
+can be supplied:
+
+```bash
+Rscript scripts/make_vswarehouse_session.R \
+  /absolute/path/to/project/IGV/paired_IGV.xml \
+  /absolute/path/to/project/IGV/paired_IGV_windows.xml \
+  /resources/scripts 'W:\scripts' \
+  /drift/RNA 'M:\RNA'
+```
+
+The source prefixes must match the paths inside the original XML exactly.
+For the established Windows mount, a concrete example is:
+
+```bash
+PROJECT=114489457679_CHEK2_VRZFdna5
+LINUX_PROJECT=/resources/scripts/kga-splice-pipeline/test-install/kga-splice-pipeline-v1/results/$PROJECT
+WINDOWS_PROJECT="W:\\scripts\\kga-splice-pipeline\\test-install\\kga-splice-pipeline-v1\\results\\$PROJECT"
+
+Rscript scripts/make_vswarehouse_session.R \
+  "$LINUX_PROJECT/IGV/paired_IGV.xml" \
+  "$LINUX_PROJECT/IGV/paired_IGV_windows.xml" \
+  /resources/scripts 'W:\scripts' \
+  /drift/RNA 'M:\RNA'
+```
+
+`/resources/scripts` maps the project, migrated references and pipeline files
+in one rule. `/drift/RNA` maps original BAMs and references to `M:\RNA`.
+Paths without either prefix remain unchanged and are reported in a warning.
+IGV cannot validate that a Windows/VSwarehouse mount is available.
+
+Each pair is a source prefix followed by its destination prefix. The output
+must not exist. Paths without a mapping are retained and reported in a
+warning, because silently changing only part of a session can create a mix of
+valid and invalid tracks. Verify every translated resource on the IGV host.

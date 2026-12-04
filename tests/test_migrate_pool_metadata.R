@@ -53,6 +53,18 @@ stopifnot(identical(old_meta, readRDS(file.path(new_counts, "nt", "metadata.orig
                                                      mustWork = TRUE)),
           !identical(new_meta$pool_bam, old_meta$pool_bam))
 
+stale_meta <- new_meta
+stale_meta$pool_bam <- "/stale/path/reference_nt.bam"
+stale_meta$modified <- 1
+saveRDS(stale_meta, file.path(new_counts, "nt", "metadata.rds"))
+run_pool_metadata_migration(c("rebind", new_pools, new_counts, target))
+rebound_meta <- readRDS(file.path(new_counts, "nt", "metadata.rds"))
+stopifnot(identical(rebound_meta$pool_bam,
+                    normalizePath(file.path(new_pools, "nt", "reference_nt.bam"),
+                                  mustWork = TRUE)),
+          identical(rebound_meta$input_list_md5, new_meta$input_list_md5),
+          identical(old_meta, readRDS(file.path(new_counts, "nt", "metadata.original.rds"))))
+
 file <- file.path(old_counts, "puro", "chrom_00001.rds")
 writeLines("corrupt", file)
 err <- tryCatch({ run_pool_metadata_migration(c("check", old_pools, old_counts, target)); NULL },

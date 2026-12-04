@@ -286,4 +286,17 @@ if ((${#pool_missing[@]})); then
   printf 'Alle automatiske referencer er paa plads. %d pool-filer mangler (se docs/REFERENCEBANK.md); koersel paa patientproever kraever dem.\n' "${#pool_missing[@]}" >&2
   exit 3
 fi
+if [[ "$check_only" == yes ]]; then
+  echo "Pool metadata rebind is not performed during --check-only."
+else
+  echo "=== Matcher pool-count metadata med den konfigurerede sti ==="
+  "$KGA_CONTAINER_ENGINE" run --rm --network none \
+    --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$POOL_DIR,dst=$POOL_DIR,readonly" \
+    --mount "type=bind,src=$POOL_COUNTS,dst=$POOL_COUNTS" \
+    --mount "type=bind,src=$KGA_ROOT/scripts,dst=/migration-scripts,readonly" \
+    "$IMAGE" Rscript /migration-scripts/migrate_pool_metadata.R \
+      rebind "$POOL_DIR" "$POOL_COUNTS" "$KGA_REFERENCE_ROOT" ||
+    fail "Kunne ikke matche pool-count metadata til den konfigurerede poolsti."
+fi
 echo "Alle kontrollerede referencer findes. Dette er ikke en validering af indholdet."

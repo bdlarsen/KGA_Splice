@@ -235,7 +235,8 @@ session <- paste0(
     "</Panel></Session>")
 writeLines(session, file.path(output, "IGV", "paired_IGV.xml"))
 write_vswarehouse_igv_session(file.path(output, "IGV", "paired_IGV.xml"),
-                              file.path(output, "IGV", "paired_IGV_vswarehouse.xml"))
+                              file.path(output, "IGV", "paired_IGV_vswarehouse.xml"),
+                              parse_igv_path_mappings(Sys.getenv("KGA_IGV_PATH_MAPS")))
 writeLines(c("IGV default", "Synthetic nt/puro reads; no patient data."),
            file.path(output, "IGV", "junction_threshold.txt"))
 

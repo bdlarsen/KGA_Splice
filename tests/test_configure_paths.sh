@@ -20,8 +20,8 @@ if printf '\n' | bash "$project/bin/configure_paths.sh" > "$tmp/incomplete.log" 
 fi
 [[ ! -e "$config" ]]
 
-printf '%s\n' 'relative' '/external/genome with spaces.fa' '' '/external/vep' \
-  '' '' '' '' '/external/results $literal' '' |
+printf '%s\n' '' 'relative' '/external/genome with spaces.fa' '' '/external/vep' \
+  '' '' '' '' '/external/results $literal' '' '/resources/scripts=>W:\scripts' |
   bash "$project/bin/configure_paths.sh" > "$tmp/configure.log" 2>&1
 grep -q 'ERROR: Enter an absolute path' "$tmp/configure.log"
 KGA_ROOT="$project"
@@ -34,7 +34,7 @@ source "$project/config/paths.env"
 cp "$config" "$tmp/original"
 bash "$project/bin/configure_paths.sh" < /dev/null > "$tmp/existing.log"
 cmp "$config" "$tmp/original"
-printf '%s\n' '' '' '' '' '' '' '' '' '' |
+yes '' | head -n 11 |
   bash "$project/bin/configure_paths.sh" --reconfigure > "$tmp/reconfigure.log"
 backup="$(compgen -G "$project/config/local.env.backup.*" | head -n 1)"
 [[ -s "$backup" ]]
@@ -56,7 +56,7 @@ for file in \
   pools/junction_counts/nt/inventory.rds pools/junction_counts/puro/inventory.rds; do
   printf 'fixture\n' > "$reference_root/$file"
 done
-printf '%s\n' "$reference_root" '' '' |
+printf '%s\n' "$reference_root" '' '' '/resources/scripts=>W:\scripts' |
   bash "$project/bin/configure_paths.sh" --reconfigure > "$tmp/discovery.log"
 grep -q "Found active references and pools under: $reference_root" "$tmp/discovery.log"
 grep -q "KGA_GENOME_FA=$reference_root/genome/genome.fa" "$config"

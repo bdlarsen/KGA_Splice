@@ -19,10 +19,35 @@ validate_migrated_pool <- function(pool_dir, counts_dir, condition) {
 }
 
 run_pool_metadata_migration <- function(args) {
-    if (length(args) != 4L || !args[1L] %in% c("check", "relocate"))
-        stop("Usage: migrate_pool_metadata.R check|relocate SOURCE_POOL SOURCE_COUNTS DESTINATION",
+    if (length(args) != 4L || !args[1L] %in% c("check", "relocate", "rebind"))
+        stop("Usage: migrate_pool_metadata.R check|relocate|rebind SOURCE_POOL SOURCE_COUNTS DESTINATION",
              call. = FALSE)
     for (condition in c("nt", "puro")) {
+        if (args[1L] == "rebind") {
+            pool <- inspect_matched_pool(file.path(args[2L], condition), condition, character())
+            counts <- file.path(args[3L], condition)
+            metadata_path <- file.path(counts, "metadata.rds")
+            original_path <- file.path(counts, "metadata.original.rds")
+            meta <- readRDS(metadata_path)
+            original <- if (file.exists(original_path)) readRDS(original_path) else meta
+            bam_info <- file.info(pool$bam)
+            if (!is.list(original) || !identical(original$condition, pool$condition) ||
+                !identical(original$input_list_md5, pool$input_list_md5) ||
+                length(original$size) != 1L || is.na(bam_info$size) ||
+                !identical(as.numeric(original$size), as.numeric(bam_info$size)))
+                stop("Pool counts cannot be rebound: BAM size or input provenance differs: ", condition,
+                     call. = FALSE)
+            if (!file.exists(original_path) && !file.copy(metadata_path, original_path))
+                stop("Cannot preserve original pool metadata: ", original_path, call. = FALSE)
+            meta$pool_bam <- pool$bam
+            meta$condition <- pool$condition
+            meta$input_list_md5 <- pool$input_list_md5
+            meta$size <- bam_info$size
+            meta$modified <- as.numeric(bam_info$mtime)
+            saveRDS(meta, metadata_path)
+            validate_migrated_pool(args[2L], args[3L], condition)
+            next
+        }
         old_pool <- validate_migrated_pool(args[2L], args[3L], condition)
         if (args[1L] != "relocate") next
         new_pools <- file.path(args[4L], "pools", "reads")

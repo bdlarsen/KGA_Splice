@@ -439,6 +439,8 @@ fi
   printf 'Temporary working directory: %s\n' "$work_dir"
   sha256sum "$SCRIPTS/run_analysis.R" "$SCRIPTS/clinical_core.R" "$SCRIPTS/pool_counts_core.R"
   sha256sum "$SCRIPTS/report_core.R"
+  printf 'IGV path mappings: %s\n' \
+    "$KGA_IGV_PATH_MAPS"
   if [[ "$online_vep" == yes ]]; then
     printf 'VEP mode: online Ensembl REST RefSeq; local VEP cache not mounted\n'
     sha256sum "$SCRIPTS/vep_online_lookup.py" "$online_dir/response.json" \
@@ -487,7 +489,8 @@ if docker run --rm --network none \
   --mount "type=bind,src=$SCRIPTS/gene_model_screen.R,dst=/opt/kga-splice/scripts/gene_model_screen.R,readonly" \
   "${vep_mounts[@]}" "${bank_mounts[@]}" "${pool_mounts[@]}" "${vcf_mount[@]}" "${exon_mounts[@]}" "${splicewiz_mounts[@]}" "${psi_mounts[@]}" \
   -e TMPDIR=/tmp -e TMP=/tmp -e TEMP=/tmp \
-  -e XDG_CACHE_HOME=/tmp/cache -e MPLCONFIGDIR=/tmp/matplotlib "$actual" \
+  -e XDG_CACHE_HOME=/tmp/cache -e MPLCONFIGDIR=/tmp/matplotlib \
+  -e KGA_IGV_PATH_MAPS="$KGA_IGV_PATH_MAPS" "$actual" \
   Rscript /opt/kga-splice/scripts/run_analysis.R \
     -variant "$variant" -gene "$gene" -tx "$tx" -project-dir "$run_dir" \
     -bam "$bam" -s "$samples" -gt "$genotype" \

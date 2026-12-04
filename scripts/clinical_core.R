@@ -9,26 +9,68 @@ igv_junction_minimum <- function(counts) {
     as.integer(min(20, max(3, ceiling(stats::median(counts) * 0.01))))
 }
 
-write_vswarehouse_igv_session <- function(input, output) {
+translate_igv_paths <- function(paths, mappings) {
+    result <- paths
+    matches <- vapply(mappings, function(mapping) {
+        !anyNA(c(mapping$source, mapping$destination)) &&
+            length(mapping$source) == 1L && length(mapping$destination) == 1L &&
+            nzchar(mapping$source) && nzchar(mapping$destination)
+    }, logical(1))
+    if (!all(matches)) stop_input("Invalid IGV path mapping.")
+    for (mapping in mappings) {
+        source <- sub("/+$", "", mapping$source)
+        destination <- sub("[/\\\\]+$", "", mapping$destination)
+        matched <- result == source | startsWith(result, paste0(source, "/"))
+        if (any(matched))
+            result[matched] <- paste0(destination, substring(result[matched], nchar(source) + 1L))
+    }
+    result
+}
+
+parse_igv_path_mappings <- function(value, defaults = TRUE) {
+    mappings <- list()
+    if (defaults) mappings <- list(
+        list(source = "/drift", destination = "/home/ghuser/Workspace/drift"),
+        list(source = "/resources", destination = "/home/ghuser/Workspace/resources")
+    )
+    if (is.null(value) || length(value) != 1L || !nzchar(value)) return(mappings)
+    entries <- strsplit(value, ";;", fixed = TRUE)[[1L]]
+    for (entry in entries) {
+        pair <- strsplit(entry, "=>", fixed = TRUE)[[1L]]
+        if (length(pair) != 2L || !nzchar(pair[1L]) || !nzchar(pair[2L]))
+            stop_input("Invalid KGA_IGV_PATH_MAPS entry: ", entry)
+        custom <- list(source = pair[1L], destination = pair[2L])
+        replaced <- FALSE
+        for (i in seq_along(mappings)) {
+            if (identical(mappings[[iL]]$source, custom$source)) {
+                mappings[[iL]] <- custom
+                replaced <- TRUE
+                break
+            }
+        }
+        if (!replaced) mappings[[length(mappings) + 1L]] <- custom
+    }
+    lengths <- vapply(mappings, function(x) nchar(x$source), numeric(1))
+    mappings[order(lengths, decreasing = TRUE)]
+}
+
+write_vswarehouse_igv_session <- function(input, output,
+                                          mappings = parse_igv_path_mappings("")) {
     session <- xml2::read_xml(input)
     if (xml2::xml_name(xml2::xml_root(session)) != "Session")
         stop_input("IGV session must have a Session root: ", input)
     resources <- xml2::xml_find_all(session, ".//Resource[@path]")
     if (!length(resources)) stop_input("IGV session has no resource paths: ", input)
     paths <- xml2::xml_attr(resources, "path")
-    mapped <- paths == "/drift" | startsWith(paths, "/drift/")
-    if (any(!mapped)) warning(
-        "VSwarehouse IGV session: resource paths outside /drift were not translated; ",
-        "verify access in VSwarehouse: ", paste(unique(paths[!mapped]), collapse = ", "),
+    translated <- translate_igv_paths(paths, mappings)
+    unchanged <- translated == paths
+    if (any(unchanged)) warning(
+        "IGV session: resource paths without a configured mapping remain unchanged; ",
+        "verify access on the IGV host: ", paste(unique(paths[unchanged]), collapse = ", "),
         call. = FALSE)
-    translate <- function(value) {
-        mapped <- value == "/drift" | startsWith(value, "/drift/")
-        value[mapped] <- paste0("/home/ghuser/Workspace", value[mapped])
-        value
-    }
-    xml2::xml_set_attr(resources, "path", translate(paths))
+    xml2::xml_set_attr(resources, "path", translated)
     tracks <- xml2::xml_find_all(session, ".//Track[@id]")
-    xml2::xml_set_attr(tracks, "id", translate(xml2::xml_attr(tracks, "id")))
+    xml2::xml_set_attr(tracks, "id", translate_igv_paths(xml2::xml_attr(tracks, "id"), mappings))
     xml2::write_xml(session, output)
     invisible(output)
 }
