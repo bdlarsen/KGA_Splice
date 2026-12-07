@@ -122,6 +122,7 @@ trap 'rm -f -- "$staging"' EXIT
     KGA_SPLICEWIZ_REF KGA_POOL_DIR KGA_POOL_COUNTS KGA_OUTPUT_BASE KGA_WORK_ROOT; do
     printf '%s=%q\n' "$variable" "${!variable}"
   done
+  if [[ -n "$KGA_BANK_DIR" ]]; then printf 'KGA_BANK_DIR=%q\n' "$KGA_BANK_DIR"; fi
 } > "$staging"
 if [[ "$reconfigure" == yes && -e "$config" ]]; then
   backup="${config}.backup.$(date -u +%Y%m%dT%H%M%SZ)"

@@ -86,6 +86,9 @@ if (bank_enabled) {
     bank_api <- new.env(parent = globalenv())
     source(file.path(script_dir, "reference_bank.R"), local = bank_api)
     bank_path <- normalizePath(opt[["-bank"]], mustWork = TRUE)
+    if (bank_subsample && bank_api$is_consolidated_bank(bank_path))
+        stop_input("Consolidated full-input bank comparisons cannot use -bank-subsample-20m.")
+    if (bank_api$is_consolidated_bank(bank_path)) bank_api$bank_samples(bank_path)
     settings <- readRDS(file.path(bank_path, "settings.rds"))
     tool <- bank_api$bank_regtools()
     if (!nzchar(tool) || unname(tools::md5sum(tool)) != settings$regtools_md5 ||

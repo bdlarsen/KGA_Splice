@@ -69,6 +69,8 @@ RUN find /opt/kga-splice/scripts /opt/kga-splice/tests -type f -name '*.sh' -exe
     conda run --no-capture-output -n kga_fraser Rscript tests/test_fraser_psi_candidate.R && \
     bash tests/test_rmats_psi_candidate.sh && \
     Rscript tests/test_reference_pool.R && \
+    Rscript tests/test_reference_expression.R && \
+    Rscript tests/test_mane_expression.R && \
     Rscript tests/test_reference_bank.R && \
     Rscript tests/test_migrate_pool_metadata.R && \
     bash tests/test_mock_pipeline.sh && \

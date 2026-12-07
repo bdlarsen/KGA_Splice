@@ -188,6 +188,16 @@ bash "$scratch/launcher.sh" "${args[@]}" --bank "$scratch/bank" --bank-person P1
 grep -Fx -- '-bank-subsample-20m' "$MOCK_ARGS" >/dev/null
 bash "$scratch/launcher.sh" "${args[@]}" --bank "$scratch/bank" --bank-approved --bank-auto-controls --bank-subsample-20m
 grep -Fx -- '-bank-auto-controls' "$MOCK_ARGS" >/dev/null
+KGA_BANK_DIR="$scratch/bank" bash "$scratch/launcher.sh" "${args[@]}" --bank-approved --bank-auto-controls
+grep -Fx -- "type=bind,src=$scratch/bank,dst=/kga-bank,readonly" "$MOCK_ARGS" >/dev/null
+mkdir "$scratch/other_bank"
+KGA_BANK_DIR="$scratch/other_bank" bash "$scratch/launcher.sh" "${args[@]}" \
+  --bank "$scratch/bank" --bank-approved --bank-auto-controls
+grep -Fx -- "type=bind,src=$scratch/bank,dst=/kga-bank,readonly" "$MOCK_ARGS" >/dev/null
+KGA_BANK_DIR="$scratch/bank" bash "$scratch/launcher.sh" "${args[@]}"
+if grep -Fx -- '-bank' "$MOCK_ARGS" >/dev/null; then
+  echo "Configuring a bank must not enable an unapproved comparison" >&2; exit 1
+fi
 printf '/example/G150-123-A_sample.bam\n' > "$scratch/pool_candidates.txt"
 if bash "$scratch/launcher.sh" "${args[@]}" --pool-candidate-list "$scratch/pool_candidates.txt"; then
   echo "Legacy candidate list must be rejected with matched pools" >&2; exit 1

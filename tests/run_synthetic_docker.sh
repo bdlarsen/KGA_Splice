@@ -21,8 +21,11 @@ docker run --rm --network none -w /opt/kga-splice "$IMAGE" bash -euo pipefail -c
   conda run --no-capture-output -n kga_fraser Rscript tests/test_fraser_psi_candidate.R
   bash tests/test_rmats_psi_candidate.sh
   Rscript tests/test_reference_pool.R
+  Rscript tests/test_reference_expression.R
+  Rscript tests/test_mane_expression.R
   Rscript tests/test_reference_bank.R
   Rscript tests/test_migrate_pool_metadata.R
+  Rscript tests/test_reference_consolidation.R
   bash tests/test_mock_pipeline.sh
   bash tests/test_stranded_coverage.sh
   bash tests/test_region_extraction.sh

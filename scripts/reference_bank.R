@@ -56,12 +56,30 @@ prepare_bank_patient_junctions <- function(bam, region_bam, label, output_dir, l
     bed
 }
 
+is_consolidated_bank <- function(bank) file.exists(file.path(bank, "CONSOLIDATED_BANK.txt"))
+
+bank_sample_directory <- function(bank, id) {
+    reference_id(id, "sample_id")
+    root <- file.path(bank, "samples", id)
+    if (is_consolidated_bank(bank)) {
+        status <- readLines(file.path(bank, "STATUS.txt"), warn = FALSE)
+        if (!length(status) || !startsWith(status[1L], "COMPLETE - consolidated reference bank"))
+            stop_reference("Consolidated bank is not complete.")
+        file.path(root, "junctions", "full")
+    } else root
+}
+
 bank_samples <- function(bank) {
+    if (is_consolidated_bank(bank)) {
+        status <- readLines(file.path(bank, "STATUS.txt"), warn = FALSE)
+        if (!length(status) || !startsWith(status[1L], "COMPLETE - consolidated reference bank"))
+            stop_reference("Consolidated bank is not complete.")
+    }
     dirs <- list.dirs(file.path(bank, "samples"), full.names = TRUE, recursive = FALSE)
     if (!length(dirs)) return(data.frame(sample_id = character(), person_id = character(), condition = character(),
                                          bam = character(), size = numeric(), modified = numeric()))
     rows <- lapply(dirs, function(d) {
-        path <- file.path(d, "metadata.rds")
+        path <- file.path(bank_sample_directory(bank, basename(d)), "metadata.rds")
         if (!file.exists(path)) stop_reference("Incomplete published sample: ", d)
         readRDS(path)
     })
@@ -94,6 +112,8 @@ init_bank <- function(opt) {
 # Add approved samples individually; existing data are not overwritten.
 add_samples <- function(opt) {
     bank <- normalizePath(opt[["--bank"]], mustWork = TRUE)
+    if (is_consolidated_bank(bank))
+        stop_reference("Consolidated banks are immutable; create a new bank for additional samples.")
     workers_text <- if (is.null(opt[["--workers"]])) "1" else opt[["--workers"]]
     workers <- suppressWarnings(as.integer(workers_text))
     if (!grepl("^[0-9]+$", workers_text) || is.na(workers) || workers < 1L)
@@ -235,10 +255,10 @@ select_automatic_bank_controls <- function(bank, patient_ids, person = NULL) {
     list(selected = samples[!exclude, , drop = FALSE], excluded = excluded)
 }
 
-bank_sample_metrics <- function(bank, samples) {
+bank_sample_metrics <- function(bank, samples, sample_directory = function(id) bank_sample_directory(bank, id)) {
     rows <- lapply(seq_len(nrow(samples)), function(i) {
         sample <- samples[i, , drop = FALSE]
-        dir <- file.path(bank, "samples", sample$sample_id)
+        dir <- sample_directory(sample$sample_id)
         inventory_file <- file.path(dir, "inventory.rds")
         if (!file.exists(inventory_file)) stop_reference("Missing sample inventory: ", sample$sample_id)
         inv <- readRDS(inventory_file)
@@ -297,7 +317,7 @@ compare_samples <- function(opt, selected_controls = NULL) {
     within <- function(x) x[x$chrom == chrom & x$start < bounds[2L] & x$end > bounds[1L] - 1L, , drop = FALSE]
     target <- within(target)
     control_data <- lapply(samples$sample_id, function(id) {
-        sample_dir <- file.path(bank, "samples", id)
+        sample_dir <- bank_sample_directory(bank, id)
         inventory_file <- file.path(sample_dir, "inventory.rds")
         if (!file.exists(inventory_file)) stop_reference("Missing sample inventory: ", id)
         inventory <- readRDS(inventory_file)
@@ -322,7 +342,7 @@ compare_samples <- function(opt, selected_controls = NULL) {
     write.table(samples, file.path(out, "controls_used.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     write.table(target, file.path(out, "patient_junctions.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     audit <- lapply(samples$sample_id, function(id) {
-        inv <- readRDS(file.path(bank, "samples", id, "inventory.rds"))
+        inv <- readRDS(file.path(bank_sample_directory(bank, id), "inventory.rds"))
         row <- inv[inv$chrom == chrom, , drop = FALSE]
         if (!nrow(row)) row <- data.frame(chrom = chrom, filename = "", md5 = "")
         data.frame(sample_id = id, row, stringsAsFactors = FALSE)

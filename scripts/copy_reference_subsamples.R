@@ -13,6 +13,8 @@ copy_reference_subsamples <- function(args) {
     if (.Platform$OS.type != "unix") stop_reference("Parallel copy requires Linux.")
     source_dir <- normalizePath(opt[["--source"]], mustWork = TRUE)
     bank <- normalizePath(opt[["--bank"]], mustWork = TRUE)
+    if (file.exists(file.path(bank, "CONSOLIDATED_BANK.txt")))
+        stop_reference("This legacy workflow requires a subsampled legacy bank, not a consolidated full-input bank.")
     out <- opt[["--output-dir"]]
     if (file.exists(out)) stop_reference("Output directory already exists: ", out)
     if (!identical(readLines(file.path(source_dir, "STATUS.txt"), warn = FALSE), "COMPLETE"))

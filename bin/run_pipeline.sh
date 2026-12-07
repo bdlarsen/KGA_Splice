@@ -41,6 +41,7 @@ Analysen starter uden et afsluttende ja/nej-spoergsmaal. --yes accepteres
 fortsat for kompatibilitet, men er ikke noedvendig.
 Bank (valgfri): --bank BANK --bank-person PERSON_ID --bank-approved
   --bank-nt LISTE --bank-puro LISTE
+--bank kan udelades, naar KGA_BANK_DIR er konfigureret; --bank tilsidesaetter den.
 Ved enkeltproeve: --bank-condition nt|puro og kun den tilsvarende liste.
 --bank-approved bekraefter identitet, behandling og manuel kontrol af referencer,
 herunder slægtskab, genotype, QC og egnethed for genet.
@@ -186,7 +187,8 @@ if [[ -n "$pool_candidate_list" ]]; then
   fail "--pool-candidate-list kan ikke kombineres med de faste matchede pools."
 fi
 if [[ -n "$bank$bank_person$bank_nt$bank_puro$bank_condition" || "$bank_approved" == yes || "$bank_subsample" == yes || "$bank_auto" == yes ]]; then
-  [[ -n "$bank" && "$bank_approved" == yes ]] || fail "Bank kraever --bank og --bank-approved."
+  bank="${bank:-$KGA_BANK_DIR}"
+  [[ -n "$bank" && "$bank_approved" == yes ]] || fail "Bank kraever --bank eller KGA_BANK_DIR samt --bank-approved."
   [[ "$bank_auto" == yes || -n "$bank_person" ]] || fail "Manuelt bankudvalg kraever --bank-person."
   [[ -z "$bank_person" || "$bank_person" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || fail "Ugyldigt person-ID."
   [[ "$bank" == /* && -d "$bank" ]] || fail "Bank skal vaere en eksisterende absolut mappe."

@@ -34,7 +34,7 @@ source "$project/config/paths.env"
 cp "$config" "$tmp/original"
 bash "$project/bin/configure_paths.sh" < /dev/null > "$tmp/existing.log"
 cmp "$config" "$tmp/original"
-yes '' | head -n 10 |
+printf '\n\n\n\n\n\n\n\n\n\n' |
   bash "$project/bin/configure_paths.sh" --reconfigure > "$tmp/reconfigure.log"
 backup="$(compgen -G "$project/config/local.env.backup.*" | head -n 1)"
 [[ -s "$backup" ]]
@@ -57,9 +57,10 @@ for file in \
   printf 'fixture\n' > "$reference_root/$file"
 done
 printf '%s\n' "$reference_root" '' '' |
-  bash "$project/bin/configure_paths.sh" --reconfigure > "$tmp/discovery.log"
+  KGA_BANK_DIR="$tmp/approved-bank" bash "$project/bin/configure_paths.sh" --reconfigure > "$tmp/discovery.log"
 grep -q "Found active references and pools under: $reference_root" "$tmp/discovery.log"
 grep -q "KGA_GENOME_FA=$reference_root/genome/genome.fa" "$config"
 grep -q "KGA_SPLICEWIZ_REF=$reference_root/splicewiz_grch38" "$config"
 grep -q "KGA_POOL_DIR=$reference_root/pools/reads" "$config"
+grep -q "KGA_BANK_DIR=$tmp/approved-bank" "$config"
 echo "Path configuration tests passed."
