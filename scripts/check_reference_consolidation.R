@@ -104,7 +104,7 @@ check_consolidation <- function(args) {
     cat("Read-only checks passed for", length(cohort), "samples:",
         sum(expr$condition == "nt"), "nt and", sum(expr$condition == "puro"), "puro.\n")
     cat("Both junction banks, pool count inventories and copied quantification checksums were checked.\n")
-    cat("Use full-input junctions for individual comparisons; subsamples and pools are for visualization.\n")
+    cat("Use full-input junctions for individual comparisons; subsamples and pools support visualization and exploratory pooled analyses.\n")
     cat("This is not a migration, BAM checksum comparison, biological QC or clinical validation.\n")
     invisible(TRUE)
 }

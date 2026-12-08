@@ -215,7 +215,7 @@ stage_reference_samples <- function(args) {
                      "STAGED - samples and visualization pools only; not a complete or usable migrated bank.",
                  if (!complete_mode) "Archive, MANE summary and reader integration are not included.",
                  "Original input junctions are intended for individual comparisons.",
-                 "Subsamples and pools are for visualization.",
+                 "Subsamples and pools support visualization and exploratory pooled analyses, not individual-control comparisons.",
                  "Research/validation only; not clinically validated."), file.path(out, "STATUS.txt"))
     if (complete_mode) cat("Migration completed; review provenance and validate before manual cutover.\n") else
         cat("Sample staging finished. This output is NOT ready for pipeline cutover.\n")

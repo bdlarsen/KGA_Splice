@@ -175,6 +175,8 @@ run_tests <- function() {
     completed <- file.path(tmp, "bank_v1.complete")
     stage_reference_samples(c(cmd, "--output-dir", completed, "--legacy-root", legacy, "--gtf", gtf))
     stopifnot(startsWith(readLines(file.path(completed, "STATUS.txt"))[1L], "COMPLETE"),
+              any(grepl("exploratory pooled analyses", readLines(file.path(completed, "STATUS.txt")),
+                        fixed = TRUE)),
               nrow(bank_samples(completed)) == 2L,
               nrow(bank_sample_metrics(completed, bank_samples(completed))) == 2L,
               file.exists(file.path(completed, "archive", "legacy", "pilot", "example.txt")),

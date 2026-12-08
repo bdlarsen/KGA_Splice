@@ -14,9 +14,13 @@ these pools, see [reference migration](REFERENCE_MIGRATION.md).
 
 The original full-input individual junction bank is the intended source for
 individual comparisons. Subsampled BAMs, their junction bank and merged pools
-have a different preprocessing history; keep them separate and use the
-subsamples and pools for visualization, not as the individual comparison
-bank. Do not mix their counts or treat pooled samples as individual controls.
+have a different preprocessing history; keep them separate and do not use
+them as the individual comparison bank. The existing pipeline also uses
+pooled data for exploratory patient/pool comparisons, including PSI and
+CHEK2 SpliceWiz exon coverage, in addition to visualization. These analyses
+do not use the individual full-input junction bank as their reference and are
+not validated differential statistics. Do not mix their counts or treat
+pooled samples as individual controls.
 Raw junction read counts are descriptive and depend on sequencing depth and
 other technical factors; they are not normalized splice usage or a validated
 statistical test.
@@ -71,7 +75,9 @@ expression provenance. The source bank and archive remain untouched.
 this is not biological, clinical or real-server validation. Without the two
 full-mode arguments it remains `STAGED` and cannot be used for cutover. If
 copying fails, `INCOMPLETE` output is preserved for inspection; use a new
-output name for another attempt.
+output name for another attempt. Previously created banks may describe pools
+as being for visualization without mentioning the existing exploratory
+pool-based analyses; that wording does not change their contents or behavior.
 
 The consolidated bank layout is supported for reading and comparison, using
 only `junctions/full`. It is immutable: adding samples requires a new bank.
