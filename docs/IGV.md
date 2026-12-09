@@ -37,10 +37,14 @@ inspect weak junctions. IGV and regtools counts may differ.
 Region/original alignment tracks are initially hidden, not removed.
 Coverage and junction tracks remain visible. Junction IDs correspond to the
 current report and may change between runs. The red candidate BED contains
-only the exploratory patient-read/pool-non-observation candidates; it can
-be empty. The VCF anchor is marked as a one-base IGV region, not the full
-altered sequence of an indel. StringTie tracks are unvalidated. Snapshots
-and sessions can show original identifiers even when HTML uses short labels.
+only exploratory candidates with at least 20 patient reads and zero observed
+reads in all relevant control columns, selected separately for each patient
+and on all strands. A missing control count does not qualify, and variant
+proximity is not required. The report's highlighted-candidate table uses the
+same set, including opposite- and unknown-strand junctions, and marks them
+red. The VCF anchor is marked as a one-base IGV region, not the full altered
+sequence of an indel. StringTie tracks are unvalidated. Snapshots and sessions
+can show original identifiers even when HTML uses short labels.
 
 ## Host snapshot during a new run
 

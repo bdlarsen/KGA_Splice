@@ -93,12 +93,22 @@ change across runs. Variant proximity uses the 1-based VCF REF interval,
 including any anchor base; 100 bp is a visual prioritization, not a
 validated biological threshold.
 
-The exploratory candidate display requires at least 20 patient junction reads
-and zero observed reads in the relevant pool. It is not a classification;
-inspect local coverage and reads. Raw counts and per-million-mapped values
-are not PSI, normalized expression or statistical tests. Pool full-BAM
-counts in `Junctions/pool_full_bam_region.tsv` are separate from the
-region-BAM counts in primary figures and can differ at boundaries.
+The exploratory highlighted-candidate list and IGV BED use the same rule,
+applied separately to each patient sample: at least 20 patient junction reads,
+and zero observed reads in every relevant control column (general and, when
+available, treatment-matched controls). Missing control counts do not qualify.
+Candidates are selected on **all strands**, not only the selected transcript's
+strand, and do not need to be near the variant. The report's main figures and
+table show the selected transcript strand; opposite- or unknown-strand
+junctions are also listed in the highlighted-candidate table and in a
+collapsed detail table. Candidate rows have a red marker in the report, and
+candidate features are red in the IGV BED track. J-IDs are assigned within a
+run, so compare coordinates and strand as well as IDs. This is an exploratory
+display rule, not a classification or validated threshold; inspect local
+coverage and reads. Raw counts and per-million-mapped values are not PSI,
+normalized expression or statistical tests. Pool full-BAM counts in
+`Junctions/pool_full_bam_region.tsv` are separate from the region-BAM counts
+in primary figures and can differ at boundaries.
 
 The launcher enables selected-transcript exon fragment counts and plots.
 These are whole selected-transcript exons, not a differential exon usage

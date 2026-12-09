@@ -500,13 +500,23 @@ stopifnot(sum(marked_colors == "#e6a000", na.rm = TRUE) == 4L,
 mixed_report <- rbind(junctions, junctions, junctions)
 mixed_report$strand <- c("+", "-", ".")
 mixed_report$junction_id <- c("J1", "J2", "J3")
+mixed_report$minus <- c(2, 25, 2)
+mixed_report$plus <- c(3, 0, 3)
 write_report(file.path(tmp, "strand_report.html"), "GENE", "17-150-A-G", "NM_1.1", "het",
-             v, ai, samples, depth, ase_table, mixed_report)
+             v, ai, data.frame(label = c("minus", "plus"), condition = c("nt", "control_unspecified"),
+                               region_reads = c(10, 20)), depth, ase_table, mixed_report)
 mixed_html <- paste(readLines(file.path(tmp, "strand_report.html"), warn = FALSE), collapse = "")
 pieces <- strsplit(mixed_html, "<details><summary>Junctions med modsat eller ukendt strand</summary>", fixed = TRUE)[[1L]]
-stopifnot(length(pieces) == 2L, grepl(">J1</td>", pieces[1L], fixed = TRUE),
+candidate_piece <- strsplit(pieces[1L], "<h3>Fremhævede patientjunctions på alle strenge</h3>", fixed = TRUE)[[1L]]
+candidate_rows <- regmatches(candidate_piece[2L],
+    gregexpr('<tr class="[^"]*candidate[^"]*">.*?</tr>', candidate_piece[2L], perl = TRUE))[[1L]]
+stopifnot(length(pieces) == 2L, length(candidate_piece) == 2L,
+          grepl(">J1</td>", pieces[1L], fixed = TRUE),
           !grepl(">J2</td>", pieces[1L], fixed = TRUE),
-          grepl(">J2</td>", pieces[2L], fixed = TRUE), grepl(">J3</td>", pieces[2L], fixed = TRUE))
+          grepl(">J2</td>", pieces[2L], fixed = TRUE), grepl(">J3</td>", pieces[2L], fixed = TRUE),
+          any(grepl(">J2</td>", candidate_rows, fixed = TRUE)),
+          grepl("tr.candidate td:first-child{border-left:5px solid #d00000}", mixed_html, fixed = TRUE),
+          grepl("tr.near-variant.candidate{box-shadow:inset 5px 0 #d00000}", mixed_html, fixed = TRUE))
 bank_fixture <- bank_rows[1:6, ]
 bank_fixture$chrom <- "chr17"
 bank_fixture$intron_start_0 <- rep(c(150L, 150L, 400L), each = 2L)
